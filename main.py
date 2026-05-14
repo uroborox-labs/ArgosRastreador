@@ -3,10 +3,16 @@ import argparse
 from rich import style
 from textual.app import App, ComposeResult
 from textual.containers import Vertical, Horizontal
-from textual.widgets import DataTable, Input, SelectionList, Static, Header, Footer
+from textual.widgets import DataTable, Input, SelectionList, Static, Header, Footer, TextArea
 from textual.binding import Binding
 from rich.text import Text
 import maxminddb
+from pathlib import Path
+from datetime import datetime
+
+__version__ = "1.1.0"
+__author__ = "CrisRLoera"
+__description__ = "Visor interactivo de logs de Apache con filtros y GeoIP"
 
 pattern = re.compile(
     r'^(?P<ip>\S+)\s+'
@@ -20,12 +26,38 @@ pattern = re.compile(
     r'"(?P<agent>[^"]*)"$'
 )
 
-def get_args():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("log_file", help="Ruta del archivo de log")
-    parser.add_argument("geo_ip_file", help="Ruta del archivo de GeoIP")
-    return parser.parse_args()
+NOTES_DIR = Path.home() / ".log_viewer_notes"
+NOTES_DIR.mkdir(parents=True, exist_ok=True)
 
+def get_args():
+    parser = argparse.ArgumentParser(
+        description=__description__,
+        add_help=False
+    )
+
+    parser.add_argument("--info", action="store_true")
+    parser.add_argument("--version", action="store_true")
+
+    known_args, remaining = parser.parse_known_args()
+
+    if known_args.info:
+        print(f"""
+LogViewer CLI
+Version: {__version__}
+Author: {__author__}
+Description: {__description__}
+""")
+        raise SystemExit
+
+    # segundo parser para los obligatorios
+    parser = argparse.ArgumentParser(description=__description__)
+
+    parser.add_argument("log_file")
+    parser.add_argument("geo_ip_file")
+
+    parser.add_argument("--note", default=None)
+
+    return parser.parse_args(remaining)
 
 class LogViewApp(App):
 
@@ -78,33 +110,76 @@ class LogViewApp(App):
                 margin: 1;
             }
 
-            #table {
+            #main_area {
                 height: 1fr;
-                width: 100%;
+            }
+
+            #table {
+                width: 2fr;
+            }
+
+            #notes_panel {
+                width: 1fr;
+            }
+
+            #notes_editor {
+                height: 1fr;
+            }
+
+            .hidden {
+                display: none;
             }
 
         """
     BINDINGS = [
+        ("ctrl+n", "toggle_notes", "Alternar Notas"),
+        ("ctrl+s", "save_note", "Guardar Notas"),
         Binding("q", "quit", "Salir"),
-        Binding("d", "enable_country", "Habilitar País de origen"),
     ]
+    def __init__(self, log_file, geo_ip_file, note_file=None):
+        super().__init__()
+
+        self.log_file = log_file
+        self.geo_ip_file = geo_ip_file
+
+        # Si no se pasa --note usa la fecha actual
+        if note_file:
+            self.note_path = Path(note_file)
+        else:
+            today = datetime.now().strftime("%d%m%Y")
+            self.note_path = NOTES_DIR / f"{today}.md"
 
     def compose(self) -> ComposeResult:
 
         yield Header()
 
-        yield Horizontal(
-            SelectionList(id="date_filter"),
-            #Input(placeholder="IP",id="ip_search"),
-            Input(placeholder="Country", id="country_filter"),
-            Input(placeholder="IP", id="ip_filter"),
-            Input(placeholder="Status",id="status_filter"),
-            Input(placeholder="Request filters", id="request_filter"),
-            Input(placeholder="Referer filters", id="referer_filter"),
-            Input(placeholder="Agent filters", id="agent_filter"),
+        yield Vertical(
+
+            Horizontal(
+                SelectionList(id="date_filter"),
+                Input(placeholder="Country", id="country_filter"),
+                Input(placeholder="IP", id="ip_filter"),
+                Input(placeholder="Status", id="status_filter"),
+                Input(placeholder="Request filters", id="request_filter"),
+                Input(placeholder="Referer filters", id="referer_filter"),
+                Input(placeholder="Agent filters", id="agent_filter"),
+                id="filters_bar",
+            ),
+
+            Horizontal(
+
+                DataTable(id="table"),
+
+                Vertical(
+                    Static(f"Notes: {self.note_path.name}", id="notes_title"),
+                    TextArea(id="notes_editor"),
+                    id="notes_panel",
+                ),
+
+                id="main_area",
+            ),
         )
 
-        yield DataTable(id="table")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -120,6 +195,10 @@ class LogViewApp(App):
         self.ip_filters = []
         self.country_filters = []
         self.enable_country = False
+        editor = self.query_one("#notes_editor", TextArea)
+
+        if self.note_path.exists():
+            editor.text = self.note_path.read_text(encoding="utf-8")
 
         self.table.add_columns(
             "Country",
@@ -333,17 +412,38 @@ class LogViewApp(App):
             self.agent_filters = self.parse_filters(event.value)
         
         self.populate_table()
+    
+    def action_toggle_notes(self):
 
-    def action_enable_country(self):
-        self.enable_country = not self.enable_country
-        self.populate_table()
+        panel = self.query_one("#notes_panel")
+
+        if panel.styles.display == "none":
+            panel.styles.display = "block"
+        else:
+            panel.styles.display = "none"
+
+    def action_save_note(self):
+
+        editor = self.query_one("#notes_editor", TextArea)
+
+        self.note_path.write_text(
+            editor.text,
+            encoding="utf-8"
+        )
+
+        self.notify(
+            f"Nota guardada: {self.note_path}",
+            timeout=2
+        )
 
 
 if __name__ == "__main__":
     args = get_args()
-
-    app = LogViewApp()
-    app.log_file = args.log_file
-    app.geo_ip_file = args.geo_ip_file
+    app = LogViewApp(
+        args.log_file,
+        args.geo_ip_file,
+        args.note
+    )
+    
 
     app.run()
