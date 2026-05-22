@@ -75,39 +75,15 @@ class LogViewApp(App):
                 width: 100%;
             }
 
-            #date_filter {
+            .filter-group {
                 width: 1fr;
                 margin: 1;
             }
 
-            #country_filter {
-                width: 1fr;
-                margin: 1;
-            }
-
-            #ip_filter {
-                width: 1fr;
-                margin: 1;
-            }
-
-            #status_filter {
-                width: 1fr;
-                margin: 1;
-            }
-
-            #request_filter {
-                width: 1fr;
-                margin: 1;
-            }
-
-            #referer_filter {
-                width: 1fr;
-                margin: 1;
-            }
-
-            #agent_filter {
-                width: 1fr;
-                margin: 1;
+            .filter-title {
+                text-style: bold;
+                height: 1;
+                text-align: center;
             }
 
             #main_area {
@@ -156,13 +132,41 @@ class LogViewApp(App):
         yield Vertical(
 
             Horizontal(
-                SelectionList(id="date_filter"),
-                Input(placeholder="Country", id="country_filter"),
-                Input(placeholder="IP", id="ip_filter"),
-                Input(placeholder="Status", id="status_filter"),
-                Input(placeholder="Request filters", id="request_filter"),
-                Input(placeholder="Referer filters", id="referer_filter"),
-                Input(placeholder="Agent filters", id="agent_filter"),
+                Vertical(
+                    Static("Fecha", classes="filter-title"),
+                    SelectionList(id="date_filter"),
+                    classes="filter-group",
+                ),
+                Vertical(
+                    Static("País", classes="filter-title"),
+                    Input(placeholder="Country", id="country_filter"),
+                    classes="filter-group",
+                ),
+                Vertical(
+                    Static("IP", classes="filter-title"),
+                    Input(placeholder="IP", id="ip_filter"),
+                    classes="filter-group",
+                ),
+                Vertical(
+                    Static("Estado", classes="filter-title"),
+                    Input(placeholder="Status", id="status_filter"),
+                    classes="filter-group",
+                ),
+                Vertical(
+                    Static("Request", classes="filter-title"),
+                    Input(placeholder="Request filters", id="request_filter"),
+                    classes="filter-group",
+                ),
+                Vertical(
+                    Static("Referer", classes="filter-title"),
+                    Input(placeholder="Referer filters", id="referer_filter"),
+                    classes="filter-group",
+                ),
+                Vertical(
+                    Static("Agent", classes="filter-title"),
+                    Input(placeholder="Agent filters", id="agent_filter"),
+                    classes="filter-group",
+                ),
                 id="filters_bar",
             ),
 
