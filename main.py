@@ -10,10 +10,15 @@ import maxminddb
 from pathlib import Path
 from datetime import datetime
 
-__version__ = "1.1.0"
-__author__ = "CrisRLoera"
-__description__ = "Visor interactivo de logs de Apache con filtros y GeoIP"
+PROJECT_NAME = "ArgosRastreador"
+LICENSE = "GPL-3.0-or-later"
+COPYRIGHT = "© 2026 Uroborox Labs"
+__version__ = "1.1.1"
+__author__ = "Uroborox"
+__description__ = "Visor interactivo de logs basado en expresiones regulares, filtros dinámicos y georreferenciación de IPs"
 
+# TODO Patrón modificable
+# TODO Comando para probar regex y logs
 pattern = re.compile(
     r'^(?P<ip>\S+)\s+'
     r'(?P<ident>\S+)\s+'
@@ -26,7 +31,7 @@ pattern = re.compile(
     r'"(?P<agent>[^"]*)"$'
 )
 
-NOTES_DIR = Path.home() / ".log_viewer_notes"
+NOTES_DIR = Path.home() / ".argos/rastreador/"
 NOTES_DIR.mkdir(parents=True, exist_ok=True)
 
 def get_args():
@@ -42,10 +47,14 @@ def get_args():
 
     if known_args.info:
         print(f"""
-LogViewer CLI
+{PROJECT_NAME}
 Version: {__version__}
-Author: {__author__}
-Description: {__description__}
+Autor: {__author__}
+Descripción: {__description__}
+
+Licencia: {LICENSE}
+
+{COPYRIGHT})
 """)
         raise SystemExit
 
@@ -130,7 +139,7 @@ class LogViewApp(App):
         yield Header()
 
         yield Vertical(
-
+            # TODO creación de filtros de manera dinamica
             Horizontal(
                 Vertical(
                     Static("Fecha", classes="filter-title"),
@@ -203,7 +212,7 @@ class LogViewApp(App):
 
         if self.note_path.exists():
             editor.text = self.note_path.read_text(encoding="utf-8")
-
+        # TODO creación de tablas de manera dinamica
         self.table.add_columns(
             "Country",
             "IP",
