@@ -186,10 +186,13 @@ class LogViewApp(App):
                     Input(placeholder="Agent filters", id="agent_filter"),
                     classes="filter-group",
                 ),
-                
+                Vertical(
+                    Static("Size", classes="filter-title"),
+                    Input(placeholder="Size filters", id="size_filter"),
+                    classes="filter-group",
+                ),
                 id="filters_bar",
             ),
-
             Horizontal(
 
                 DataTable(id="table"),
@@ -211,6 +214,7 @@ class LogViewApp(App):
         self.day_filter = []
         self.ip_filter = ""
         self.status_filter = ""
+        self.size_filter = 0
         self.table = self.query_one("#table", DataTable)
         self.selection_dates = self.query_one("#date_filter", SelectionList)
         self.request_filters = []
@@ -346,13 +350,11 @@ class LogViewApp(App):
             if ip not in country_cache:
                 result = reader.get(ip) or {}
 
-                country_cache[ip] = (
-                    result.get("country", {})
-                    .get("iso_code", "--")
+                country_cache[ip] = (result.get("country", {}).get("iso_code", "--")
+
                 )
             if not self.match_filters(country_cache[ip], self.country_filters):
                 continue
-
             if not self.match_filters(data["ip"], self.ip_filters):
                 continue
 
@@ -368,10 +370,9 @@ class LogViewApp(App):
             if not self.match_filters(data["agent"], self.agent_filters):
                 continue
 
-            
-            if not self.match_filters(data["agent"], self.agent_filters):
-                continue
-
+            if data["size"] != "-":
+                if self.size_filter >= int(data["size"]):
+                    continue
 
             status = data["status"]
 
@@ -434,7 +435,9 @@ class LogViewApp(App):
 
         elif input_id == "agent_filter":
             self.agent_filters = self.parse_filters(event.value)
-            
+        elif input_id == "size_filter":
+            self.size_filter = int(event.value)
+
         self.populate_table()
         
     def action_toggle_notes(self):
@@ -468,6 +471,5 @@ if __name__ == "__main__":
         args.geo_ip_file,
         args.note
     )
-    
 
     app.run()
