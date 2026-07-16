@@ -80,19 +80,28 @@ class LogViewApp(App):
             }
 
             Horizontal {
-                height: auto;
+
                 width: 100%;
+            }
+
+            #filters_bar {
+                height: auto;
             }
 
             .filter-group {
                 width: 1fr;
                 margin: 1;
+                height: auto;
             }
 
             .filter-title {
                 text-style: bold;
                 height: 1;
                 text-align: center;
+            }
+
+            #body {
+                height: 1fr
             }
 
             #main_area {
@@ -117,10 +126,11 @@ class LogViewApp(App):
 
         """
     BINDINGS = [
-        ("ctrl+n", "toggle_notes", "Alternar Notas"),
-        ("ctrl+s", "save_note", "Guardar Notas"),
-        Binding("q", "quit", "Salir"),
-    ]
+         ("ctrl+n", "toggle_notes", "Alternar Notas"),
+         ("ctrl+s", "save_note", "Guardar Notas"),
+         Binding("q", "quit", "Salir"),
+     ]
+     
     def __init__(self, log_file, geo_ip_file, note_file=None):
         super().__init__()
 
@@ -176,6 +186,7 @@ class LogViewApp(App):
                     Input(placeholder="Agent filters", id="agent_filter"),
                     classes="filter-group",
                 ),
+                
                 id="filters_bar",
             ),
 
@@ -212,7 +223,7 @@ class LogViewApp(App):
 
         if self.note_path.exists():
             editor.text = self.note_path.read_text(encoding="utf-8")
-        # TODO creación de tablas de manera dinamica
+            # TODO creación de tablas de manera dinamica
         self.table.add_columns(
             "Country",
             "IP",
@@ -337,7 +348,7 @@ class LogViewApp(App):
 
                 country_cache[ip] = (
                     result.get("country", {})
-                        .get("iso_code", "--")
+                    .get("iso_code", "--")
                 )
             if not self.match_filters(country_cache[ip], self.country_filters):
                 continue
@@ -390,8 +401,8 @@ class LogViewApp(App):
             )
 
     def on_selection_list_selection_toggled(
-        self,
-        event: SelectionList.SelectionToggled
+            self,
+            event: SelectionList.SelectionToggled
     ) -> None:
 
         self.day_filter = list(event.selection_list.selected)
@@ -406,7 +417,7 @@ class LogViewApp(App):
         input_id = event.input.id
         
         if input_id == "ip_filter":
-#            self.ip_filter = event.value
+            #            self.ip_filter = event.value
             self.ip_filters = self.parse_filters(event.value)
         elif input_id == "country_filter":
             self.country_filters = self.parse_filters(event.value)
@@ -423,9 +434,9 @@ class LogViewApp(App):
 
         elif input_id == "agent_filter":
             self.agent_filters = self.parse_filters(event.value)
-        
+            
         self.populate_table()
-    
+        
     def action_toggle_notes(self):
 
         panel = self.query_one("#notes_panel")
